@@ -3,9 +3,23 @@ Input prompts and validation.
 """
 from wear import display
 from wear.outfit import CONDITIONS, TEMP_MAX, TEMP_MIN
+from wear.weather import LOCATIONS
 
 # b (back to menu) and h (help) are available to enter on every screen
 NAV = ("b", "h")
+
+# forecast or manual entry, b/h map to themselves
+SOURCE_CHOICES = {
+    "1": "forecast", "forecast": "forecast", "f": "forecast",
+    "2": "manual", "manual": "manual", "m": "manual",
+    "b": "b", "h": "h",
+}
+
+# location lookup: "1" or "redmond" -> ("Redmond", lat, lon), b/h map to themselves
+LOCATION_CHOICES = {"b": "b", "h": "h"}
+for i, location in enumerate(LOCATIONS, 1):
+    LOCATION_CHOICES[str(i)] = location
+    LOCATION_CHOICES[location[0].lower()] = location
 
 # get outfit entry
 ENTRY_INTRO = [
@@ -92,6 +106,31 @@ def ask_condition():
                       "Not sure? Type h for help.")
 
 
+def choose_source():
+    """Step 1. Return "forecast", "manual", or b/h."""
+    display.screen("GET OUTFIT > Enter weather",
+                   ["Steps: 1) Enter weather  2) Review  3) Get outfit",
+                    "",
+                    "[1] Use today's forecast",
+                    "[2] Enter weather manually"],
+                   ENTRY_ACTIONS, step=1)
+    return choose("Enter number or name (e.g. 1 or forecast): ",
+                  SOURCE_CHOICES,
+                  "Please enter 1-2 or a name (forecast, manual).")
+
+
+def choose_location():
+    """Step 1, forecast. Return (name, lat, lon), or b/h."""
+    display.screen("GET OUTFIT > Forecast location",
+                   ["Which town's forecast?", ""]
+                   + [f"[{i}] {name}"
+                      for i, (name, _, _) in enumerate(LOCATIONS, 1)],
+                   ENTRY_ACTIONS, step=1)
+    return choose("Enter number or name (e.g. 1 or redmond): ",
+                  LOCATION_CHOICES,
+                  f"Please enter 1-{len(LOCATIONS)} or a town name.")
+
+
 def enter_weather():
     """Step 1. Return (temp, condition), or b/h."""
     # format display for enter weather
@@ -111,17 +150,28 @@ def enter_weather():
     return temp, condition
 
 
-def review(temp, condition):
+def review(temp, condition, forecast=None):
     """
     Step 2. Review outfit. Select to either confirm, edit, back to menu
-    or help.
+    or help. forecast is None for manual entry, or a dict with location,
+    summary, high and low when the weather came from the forecast.
     """
-    display.screen("GET OUTFIT > Review",
-                   ["Check your answers. Nothing happens until",
-                    "you confirm.",
-                    "",
-                    f"Temperature: {display.fmt_temp(temp)}",
-                    f"Conditions:  {condition.capitalize()}"],
+    lines = ["Check your answers. Nothing happens until",
+             "you confirm.",
+             ""]
+    # show where forecast numbers came from
+    if forecast:
+        # high or low can be None, show ? instead
+        high, low = (t if t is not None else "?"
+                     for t in (forecast["high"], forecast["low"]))
+        lines += [f"Location:    {forecast['location']} "
+                  f"({forecast['lat']:.2f}, {forecast['lon']:.2f})",
+                  f"Forecast:    {forecast['summary']}, {high}/{low} °F",
+                  "             (temperature is the average)",
+                  ""]
+    lines += [f"Temperature: {display.fmt_temp(temp)}",
+              f"Conditions:  {condition.capitalize()}"]
+    display.screen("GET OUTFIT > Review", lines,
                    ["[c] Confirm   [e] Edit   [b] Back to menu [h] Help"],
                    step=2)
     return choose("Enter choice: ", ["c", "e", "b", "h"],

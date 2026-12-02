@@ -4,7 +4,7 @@ Main Menu, navigation between screens
 
 import textwrap
 
-from wear import display, outfit, prompts
+from wear import display, outfit, prompts, weather
 
 WIDTH = len(display.LINE) - 4 # two space indent
 
@@ -50,8 +50,8 @@ def run():
 def get_outfit():
     """Steps 1-3 for getting outfit. Returns when the user goes back to the menu."""
     while True:
-        # Step 1: enter weather manually
-        result = prompts.enter_weather()
+        # Step 1: get weather from the forecast or enter it manually
+        result = get_weather()
         # b for go back to main menu
         if result == "b":
             return
@@ -60,11 +60,11 @@ def get_outfit():
             show_help("Back to entering weather")
             continue
 
-        temp, condition = result
+        temp, condition, forecast = result
 
         # Step 2: review inputs
         while True:
-            choice = prompts.review(temp, condition)
+            choice = prompts.review(temp, condition, forecast)
             # all other options besides h leaves the loop and handled below
             if choice != "h":
                 break
@@ -82,6 +82,56 @@ def get_outfit():
             return
 
         # "n" (new suggestion) loops back to step 1
+
+def get_weather():
+    """Step 1. Return (temp, condition, forecast) or b/h. forecast is None
+    for manual entry."""
+    source = prompts.choose_source()
+    if source == "forecast":
+        # returns weather, b/h, or "manual" if the forecast failed
+        source = get_forecast_weather()
+    if source == "manual":
+        result = prompts.enter_weather()
+        if result in prompts.NAV:
+            return result
+        temp, condition = result
+        return temp, condition, None
+    return source
+
+
+def get_forecast_weather():
+    """Ask for a town and fetch today's forecast. Return (temp, condition,
+    forecast), b/h, or "manual" when the forecast fails and the user
+    chooses to enter the weather instead."""
+    location = prompts.choose_location()
+    if location in prompts.NAV:
+        return location
+    name, lat, lon = location
+
+    display.screen("GET OUTFIT > Forecast",
+                   [f"Getting today's forecast for {name}",
+                    f"({lat:.2f}, {lon:.2f})..."], step=1)
+    result, error = weather.todays_weather(lat, lon)
+    if result:
+        temp, condition, today = result
+        return temp, condition, {"location": name,
+                                 "lat": lat,
+                                 "lon": lon,
+                                 "summary": today["summary"],
+                                 "high": today["high"],
+                                 "low": today["low"]}
+
+    # forecast failed, show why and offer manual entry
+    display.screen("GET OUTFIT > Forecast unavailable",
+                   ["Couldn't get the forecast:"]
+                   + textwrap.wrap(error, WIDTH)
+                   + ["", "You can enter the weather yourself instead."],
+                   ["[m] Enter manually  [b] Back to menu  [h] Help"],
+                   step=1)
+    return prompts.choose("Enter choice: ",
+                          {"m": "manual", "b": "b", "h": "h"},
+                          "Please enter m, b or h.")
+
 
 def show_outfit(temp, condition):
     """Step 3. Returns n for new suggestion or b for back to menu."""
@@ -136,7 +186,8 @@ def show_help(back_label):
     """Show the help screen."""
     display.screen("HELP",
                    ["1. Choose 'Get outfit' (or type 1).",
-                    "2. Enter the temperature and conditions.",
+                    "2. Use today's forecast for a town, or enter",
+                    "   the temperature and conditions yourself.",
                     "3. Review, edit if needed, then confirm.",
                     "Type b at any prompt to go back to the menu."],
                    [f"[b] {back_label}"])
