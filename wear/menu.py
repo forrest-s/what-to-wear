@@ -1,10 +1,9 @@
 """
 Main Menu, navigation between screens
 """
-
 import textwrap
 
-from wear import display, outfit, prompts, weather
+from wear import display, outfit, prompts, units, weather
 
 WIDTH = len(display.LINE) - 4 # two space indent
 
@@ -46,7 +45,6 @@ def run():
             display.clear()
             return
 
-
 def get_outfit():
     """Steps 1-3 for getting outfit. Returns when the user goes back to the menu."""
     while True:
@@ -78,7 +76,7 @@ def get_outfit():
             continue
 
         # Step 3: show outfit. b back to main menu, return to run()
-        if show_outfit(temp, condition) == "b":
+        if show_outfit(temp, condition, forecast) == "b":
             return
 
         # "n" (new suggestion) loops back to step 1
@@ -98,7 +96,6 @@ def get_weather():
         return temp, condition, None
     return source
 
-
 def get_forecast_weather():
     """Ask for a town and fetch today's forecast. Return (temp, condition,
     forecast), b/h, or "manual" when the forecast fails and the user
@@ -106,7 +103,7 @@ def get_forecast_weather():
     location = prompts.choose_location()
     if location in prompts.NAV:
         return location
-    name, lat, lon = location
+    name, state, lat, lon = location
 
     display.screen("GET OUTFIT > Forecast",
                    [f"Getting today's forecast for {name}",
@@ -115,6 +112,7 @@ def get_forecast_weather():
     if result:
         temp, condition, today = result
         return temp, condition, {"location": name,
+                                 "state": state,
                                  "lat": lat,
                                  "lon": lon,
                                  "summary": today["summary"],
@@ -132,14 +130,23 @@ def get_forecast_weather():
                           {"m": "manual", "b": "b", "h": "h"},
                           "Please enter m, b or h.")
 
-
-def show_outfit(temp, condition):
-    """Step 3. Returns n for new suggestion or b for back to menu."""
+def show_outfit(temp, condition, forecast=None):
+    """Step 3. Returns n for new suggestion or b for back to menu.
+    forecast is None for manual entry, or the forecast dict with the town."""
 
     # get outfit results and show results in template lines
     results = outfit.suggest(temp, condition)
-    lines = [
-        f"For {display.fmt_temp(temp)} and {condition.capitalize()}:",
+    weather_line = f"{units.both_units(temp)} and {condition.capitalize()}"
+    # when forecast used instead of manual entry, location gets own line
+    if forecast:
+        place = forecast["location"]
+        if forecast.get("state"):
+            place += f", {forecast['state']}"
+        lines = textwrap.wrap(f"For {place}:", WIDTH) + [weather_line]
+    # manual entry stays with one line
+    else:
+        lines = [f"For {weather_line}:"]
+    lines += [
         "",
         f"Top:        {results['top']}",
         f"Bottom:     {results['bottom']}",

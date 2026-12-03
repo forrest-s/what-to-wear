@@ -1,10 +1,12 @@
 """
 Outfit rules: temperature + condition -> outfit.
 """
-
 # min/max temp ranges
 TEMP_MIN = -60
 TEMP_MAX = 130
+# celsius min/max, rounded in to stay inside fahrenheit min/max
+TEMP_MIN_C = -51
+TEMP_MAX_C = 54
 
 # weather conditions to choose from
 CONDITIONS = ["clear", "rain", "snow", "windy"]
@@ -52,7 +54,6 @@ TEMP_RANGES = [
 # outerwear that light enough to swap for weather gear, none is no jacket
 # winter coats are left alone
 LIGHT_OUTERWEAR = (None, "Light jacket")
-
 
 def temp_range(temp):
     """Return (name, label, base outfit) for a temperature in fahrenheit.
@@ -118,7 +119,6 @@ def suggest(temp, condition):
     # add a reasons key
     outfit["reasons"] = reasons
     return outfit
-
 
 def add_extras(outfit, items):
     """Append items not already in extras; return the ones added."""

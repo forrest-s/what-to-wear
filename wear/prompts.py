@@ -1,8 +1,8 @@
 """
 Input prompts and validation.
 """
-from wear import display
-from wear.outfit import CONDITIONS, TEMP_MAX, TEMP_MIN
+from wear import display, units
+from wear.outfit import CONDITIONS, TEMP_MAX, TEMP_MIN, TEMP_MAX_C, TEMP_MIN_C
 from wear.weather import LOCATIONS
 
 # b (back to menu) and h (help) are available to enter on every screen
@@ -37,7 +37,6 @@ for i, name in enumerate(CONDITIONS, 1):
     CONDITION_CHOICES[name] = name          # rain  -> rain
     CONDITION_CHOICES[name[0]] = name       # r     -> rain
 
-
 def ask(prompt):
     """Shows the prompt indented for consistent formatting and return
     the answer with spaces trimmed and lowercase."""
@@ -56,35 +55,54 @@ def choose(prompt, options, error_msg):
         # show error message if answer is not in options.
         display.error(error_msg)
 
+# shown when the temperature isn't valid
+RANGE_ERROR = (f"Enter {TEMP_MIN} to {TEMP_MAX} °F, "
+               f"or {TEMP_MIN_C} to {TEMP_MAX_C} °C (e.g. 7c).")
 
 def parse_temperature(raw):
-    """Return the temperature as a float, or None if it's not valid."""
+    """Return (temp in °F, None), or (None, error message) if it's not valid.
+    Accepts 45, 45f or 7c. °C is converted by the unit conversion service."""
+    # split off an F or C on the end, no letter means °F
+    raw = raw.replace("°", "").replace(" ", "")
+    unit = "f"
+    if raw[-1:] in ("f", "c"):
+        unit = raw[-1]
+        raw = raw[:-1]
+
     # convert input number to a float
     try:
         temp = float(raw)
     except ValueError:
-        return None
+        return None, RANGE_ERROR
+
+    # °C, check its own range first, then convert with the service
+    if unit == "c":
+        if not TEMP_MIN_C <= temp <= TEMP_MAX_C:
+            return None, f"Celsius must be between {TEMP_MIN_C} and {TEMP_MAX_C} °C."
+        temp = units.c_to_f(temp)
+        if temp is None:
+            return None, "°C needs the unit converter running. Enter °F instead."
+
     # check to see if temp is in range
     if not TEMP_MIN <= temp <= TEMP_MAX:
-        return None
-    return temp
+        return None, f"Fahrenheit must be between {TEMP_MIN} and {TEMP_MAX} °F."
+    return temp, None
 
 def ask_temperature():
-    """User manually enter temp in fahrenheit. Return a float or b/h."""
+    """User manually enter temp, °F or °C. Return a float in °F or b/h."""
     while True:
-        # user manually enters temperature
-        raw = ask(f"Temperature (°F, {TEMP_MIN} to {TEMP_MAX}): ")
+        # user manually enters temperature, show both ranges
+        raw = ask(f"Temperature ({TEMP_MIN} to {TEMP_MAX} °F, "
+                  f"{TEMP_MIN_C} to {TEMP_MAX_C} °C): ")
         # when user enters help or back to menu return input
         if raw in NAV:
             return raw
-        # get temp to a float
-        temp = parse_temperature(raw)
+        # get temp in °F
+        temp, error = parse_temperature(raw)
         if temp is not None:
             return temp
-        # when temp is None display error message
-        display.error(f"Temperature must be between {TEMP_MIN} and {TEMP_MAX}.",
-                      "Not sure? Type h for help.")
-
+        # show why it wasn't valid
+        display.error(error, "Add c for Celsius (e.g. 7c). Type h for help.")
 
 def ask_condition():
     """User enters a condition from the condition list."""
@@ -105,7 +123,6 @@ def ask_condition():
         display.error("Please enter 1-4 or a name (clear, rain, snow, windy).",
                       "Not sure? Type h for help.")
 
-
 def choose_source():
     """Step 1. Return "forecast", "manual", or b/h."""
     display.screen("GET OUTFIT > Enter weather",
@@ -118,18 +135,16 @@ def choose_source():
                   SOURCE_CHOICES,
                   "Please enter 1-2 or a name (forecast, manual).")
 
-
 def choose_location():
     """Step 1, forecast. Return (name, lat, lon), or b/h."""
     display.screen("GET OUTFIT > Forecast location",
                    ["Which town's forecast?", ""]
-                   + [f"[{i}] {name}"
-                      for i, (name, _, _) in enumerate(LOCATIONS, 1)],
+                   + [f"[{i}] {name}, {state},"
+                      for i, (name, state, _, _) in enumerate(LOCATIONS, 1)],
                    ENTRY_ACTIONS, step=1)
     return choose("Enter number or name (e.g. 1 or redmond): ",
                   LOCATION_CHOICES,
                   f"Please enter 1-{len(LOCATIONS)} or a town name.")
-
 
 def enter_weather():
     """Step 1. Return (temp, condition), or b/h."""
@@ -148,7 +163,6 @@ def enter_weather():
         return condition
     # return the temp and condition
     return temp, condition
-
 
 def review(temp, condition, forecast=None):
     """
@@ -169,7 +183,7 @@ def review(temp, condition, forecast=None):
                   f"Forecast:    {forecast['summary']}, {high}/{low} °F",
                   "             (temperature is the average)",
                   ""]
-    lines += [f"Temperature: {display.fmt_temp(temp)}",
+    lines += [f"Temperature: {units.both_units(temp)}",
               f"Conditions:  {condition.capitalize()}"]
     display.screen("GET OUTFIT > Review", lines,
                    ["[c] Confirm   [e] Edit   [b] Back to menu [h] Help"],
