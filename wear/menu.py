@@ -3,7 +3,7 @@ Main Menu, navigation between screens
 """
 import textwrap
 
-from wear import display, outfit, prompts, station_client, units, weather
+from wear import display, icons, outfit, prompts, station_client, units, weather
 
 # screen width minus the two space indent
 WIDTH = len(display.LINE) - 4
@@ -115,13 +115,15 @@ def get_forecast_weather():
     result, error = weather.todays_weather(lat, lon)
     if result:
         temp, condition, today = result
-        return temp, condition, {"location": name,
-                                 "state": state,
-                                 "lat": lat,
-                                 "lon": lon,
-                                 "summary": today["summary"],
-                                 "high": today["high"],
-                                 "low": today["low"]}
+        return temp, condition, {
+            "location": name,
+            "state": state,
+            "lat": lat,
+            "lon": lon,
+            "summary": today["summary"],
+            "high": today["high"],
+            "low": today["low"],
+            "weather_code": today.get("weather_code")}
 
     # forecast failed, show why and offer manual entry
     display.screen("GET OUTFIT > Forecast unavailable",
@@ -150,6 +152,12 @@ def show_outfit(temp, condition, forecast=None):
     # manual entry stays with one line
     else:
         lines = [f"For {weather_line}:"]
+
+    # weather icon under the temp and condition, none when the service is down
+    art = icons.outfit_icon(condition, forecast)
+    if art:
+        lines += [""] + art
+
     lines += [
         "",
         f"Top:        {results['top']}",
