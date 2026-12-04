@@ -3,7 +3,7 @@ Main Menu, navigation between screens
 """
 import textwrap
 
-from wear import display, icons, outfit, prompts, station_client, units, weather
+from wear import display, icons, outfit, prompts, units, weather
 
 # screen width minus the two space indent
 WIDTH = len(display.LINE) - 4
@@ -237,9 +237,9 @@ def get_station_location():
         # when user enters help or back to menu return input
         if station_id in prompts.NAV:
             return station_id
-        station, error = station_client.get_station(station_id)
-        # found, return it the same shape as a preset town
-        if station:
-            return station["name"], None, station["latitude"], station["longitude"]
+        location, error = weather.station_location(station_id)
+        # found, same shape as a preset town
+        if location:
+            return location
         # not found or service down, show why and ask again, wrapped to fit
         display.error(*textwrap.wrap(error, WIDTH - 4), "Type b to go back.")

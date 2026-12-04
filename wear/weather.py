@@ -2,7 +2,8 @@
 Forecast weather: turns the Weather Forecast microservice's response into
 the temperature and condition the outfit rules use. No input() or printing.
 """
-from wear.forecast_client import get_forecast
+from wear.clients.forecast_client import get_forecast
+from wear.clients.station_client import get_station
 from wear.outfit import TEMP_MAX, TEMP_MIN
 
 # preset locations (name, state, lat, lon). The order sets the menu numbers.
@@ -79,3 +80,12 @@ def todays_weather(lat, lon):
         return None, f"forecast temperature {temp} °F is out of range"
 
     return (float(temp), to_condition(today["summary"]), today), None
+
+def station_location(station_id):
+    """Look up a station ID. Returns ((name, state, lat, lon), None) shaped
+    like a preset town, or (None, error message). Station Lookup doesn't
+    give a state, so it's None."""
+    station, error = get_station(station_id)
+    if error:
+        return None, error
+    return (station["name"], None, station["latitude"], station["longitude"]), None

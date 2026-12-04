@@ -2,7 +2,7 @@
 Temperature helpers using the Unit Conversion microservice.
 """
 from wear import display
-from wear.unit_client import convert
+from wear.clients.unit_client import convert
 
 def c_to_f(temp_c):
     """Convert °C to °F. Return the °F value, or None if the service is down."""

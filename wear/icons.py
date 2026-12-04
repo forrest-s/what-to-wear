@@ -2,7 +2,7 @@
 Weather icons: picks a WMO weather code and gets its ASCII art from the
 Weather Icon microservice. No input() or printing.
 """
-from wear.icon_client import get_icon
+from wear.clients.icon_client import get_icon
 
 # forecast summary, WMO code, reversed from the Weather Forecast service's table
 SUMMARY_CODES = {
