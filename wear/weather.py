@@ -15,6 +15,22 @@ LOCATIONS = [
     ("Madras", "OR", 44.63, -121.13),
 ]
 
+# common airport weather stations shown on the station ID screen (id, place)
+COMMON_STATIONS = [
+    ("KRDM", "Redmond"),
+    ("KBDN", "Bend"),
+    ("KPDX", "Portland"),
+    ("KEUG", "Eugene"),
+    ("KSLE", "Salem"),
+    ("KMFR", "Medford"),
+    ("KBOI", "Boise"),
+    ("KSEA", "Seattle"),
+    ("KSFO", "San Francisco"),
+    ("KLAX", "Los Angeles"),
+    ("KDEN", "Denver"),
+    ("KJFK", "New York"),
+]
+
 # words in the forecast summary and the condition they map to, checked in
 # order. Anything else (Clear, Partly cloudy, Overcast, Fog...) is clear.
 SUMMARY_WORDS = [

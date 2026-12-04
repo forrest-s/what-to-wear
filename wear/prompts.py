@@ -1,9 +1,14 @@
 """
 Input prompts and validation.
 """
+import textwrap
+
 from wear import display, units
 from wear.outfit import CONDITIONS, TEMP_MAX, TEMP_MIN, TEMP_MAX_C, TEMP_MIN_C
 from wear.weather import LOCATIONS
+
+# screen width minus the two space indent
+WIDTH = len(display.LINE) - 4
 
 # b (back to menu) and h (help) are available to enter on every screen
 NAV = ("b", "h")
@@ -20,6 +25,10 @@ LOCATION_CHOICES = {"b": "b", "h": "h"}
 for i, location in enumerate(LOCATIONS, 1):
     LOCATION_CHOICES[str(i)] = location
     LOCATION_CHOICES[location[0].lower()] = location
+# station ID option comes after the towns
+STATION_NUMBER = str(len(LOCATIONS) + 1)
+LOCATION_CHOICES[STATION_NUMBER] = "station"
+LOCATION_CHOICES["station"] = "station"
 
 # get outfit entry
 ENTRY_INTRO = [
@@ -139,12 +148,13 @@ def choose_location():
     """Step 1, forecast. Return (name, lat, lon), or b/h."""
     display.screen("GET OUTFIT > Forecast location",
                    ["Which town's forecast?", ""]
-                   + [f"[{i}] {name}, {state},"
-                      for i, (name, state, _, _) in enumerate(LOCATIONS, 1)],
+                   + [f"[{i}] {name}, {state}"
+                      for i, (name, state, _, _) in enumerate(LOCATIONS, 1)]
+                   + [f"[{STATION_NUMBER}] Enter a station ID (e.g. KRDM)"],
                    ENTRY_ACTIONS, step=1)
     return choose("Enter number or name (e.g. 1 or redmond): ",
                   LOCATION_CHOICES,
-                  f"Please enter 1-{len(LOCATIONS)} or a town name.")
+                  f"Please enter 1-{STATION_NUMBER} or a town name.")
 
 def enter_weather():
     """Step 1. Return (temp, condition), or b/h."""
@@ -178,8 +188,11 @@ def review(temp, condition, forecast=None):
         # high or low can be None, show ? instead
         high, low = (t if t is not None else "?"
                      for t in (forecast["high"], forecast["low"]))
-        lines += [f"Location:    {forecast['location']} "
-                  f"({forecast['lat']:.2f}, {forecast['lon']:.2f})",
+        # long station names wrap under the label, coordinates get their own line
+        place = textwrap.wrap(forecast["location"], WIDTH - 13)
+        lines += [f"Location:    {place[0]}"]
+        lines += [f"             {line}" for line in place[1:]]
+        lines += [f"             ({forecast['lat']:.2f}, {forecast['lon']:.2f})",
                   f"Forecast:    {forecast['summary']}, {high}/{low} °F",
                   "             (temperature is the average)",
                   ""]
@@ -190,3 +203,7 @@ def review(temp, condition, forecast=None):
                    step=2)
     return choose("Enter choice: ", ["c", "e", "b", "h"],
                   "Please enter c, e, b or h.")
+
+def ask_station():
+    """Return the station ID typed, or b/h."""
+    return ask("Station ID (4 characters, e.g. krdm): ")

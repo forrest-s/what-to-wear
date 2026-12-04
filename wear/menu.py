@@ -3,9 +3,10 @@ Main Menu, navigation between screens
 """
 import textwrap
 
-from wear import display, outfit, prompts, units, weather
+from wear import display, outfit, prompts, station_client, units, weather
 
-WIDTH = len(display.LINE) - 4 # two space indent
+# screen width minus the two space indent
+WIDTH = len(display.LINE) - 4
 
 # front page screen
 menu_body = [
@@ -97,17 +98,20 @@ def get_weather():
     return source
 
 def get_forecast_weather():
-    """Ask for a town and fetch today's forecast. Return (temp, condition,
-    forecast), b/h, or "manual" when the forecast fails and the user
-    chooses to enter the weather instead."""
+    """Ask for a town or station ID and fetch today's forecast. Return
+    (temp, condition, forecast), b/h, or "manual" when the forecast fails
+    and the user chooses to enter the weather instead."""
     location = prompts.choose_location()
+    # station ID instead of a preset town
+    if location == "station":
+        location = get_station_location()
     if location in prompts.NAV:
         return location
     name, state, lat, lon = location
 
     display.screen("GET OUTFIT > Forecast",
-                   [f"Getting today's forecast for {name}",
-                    f"({lat:.2f}, {lon:.2f})..."], step=1)
+                   textwrap.wrap(f"Getting today's forecast for {name}", WIDTH)
+                   + [f"({lat:.2f}, {lon:.2f})..."], step=1)
     result, error = weather.todays_weather(lat, lon)
     if result:
         temp, condition, today = result
@@ -208,3 +212,26 @@ def confirm_exit():
                    ["[y] Yes  [n] No"])
     return prompts.choose("Enter choice: ", ['y', 'n'],
                           "Please enter y or n.") == "y"
+
+def get_station_location():
+    """Ask for a station ID until it's found. Return (name, state, lat, lon)
+    like a preset town, or b/h. Station Lookup doesn't give a state."""
+    # common stations in two columns so the list fits the screen
+    station_lines = [f"{sid} {place}" for sid, place in weather.COMMON_STATIONS]
+    columns = [f"{left:<24}{right}"
+               for left, right in zip(station_lines[::2], station_lines[1::2])]
+    display.screen("GET OUTFIT > Station ID",
+                   ["Enter an airport weather station ID.",
+                    "Common stations:", ""] + columns,
+                   prompts.ENTRY_ACTIONS, step=1)
+    while True:
+        station_id = prompts.ask_station()
+        # when user enters help or back to menu return input
+        if station_id in prompts.NAV:
+            return station_id
+        station, error = station_client.get_station(station_id)
+        # found, return it the same shape as a preset town
+        if station:
+            return station["name"], None, station["latitude"], station["longitude"]
+        # not found or service down, show why and ask again, wrapped to fit
+        display.error(*textwrap.wrap(error, WIDTH - 4), "Type b to go back.")
