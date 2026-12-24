@@ -98,26 +98,29 @@ def get_weather():
     return source
 
 def get_forecast_weather():
-    """Ask for a town or station ID and fetch today's forecast. Return
+    """Ask for a town, station ID or ZIP code and fetch today's forecast. Return
     (temp, condition, forecast), b/h, or "manual" when the forecast fails
     and the user chooses to enter the weather instead."""
     location = prompts.choose_location()
     # station ID instead of a preset town
     if location == "station":
         location = get_station_location()
+    # or a ZIP code
+    elif location == "zip":
+        location = get_zip_location()
     if location in prompts.NAV:
         return location
     name, state, lat, lon = location
+    place = weather.place_name(name, state)
 
     display.screen("GET OUTFIT > Forecast",
-                   textwrap.wrap(f"Getting today's forecast for {name}", WIDTH)
+                   textwrap.wrap(f"Getting today's forecast for {place}", WIDTH)
                    + [f"({lat:.2f}, {lon:.2f})..."], step=1)
     result, error = weather.todays_weather(lat, lon)
     if result:
         temp, condition, today = result
         return temp, condition, {
-            "location": name,
-            "state": state,
+            "location": place,
             "lat": lat,
             "lon": lon,
             "summary": today["summary"],
@@ -145,10 +148,7 @@ def show_outfit(temp, condition, forecast=None):
     weather_line = f"{units.both_units(temp)} and {condition.capitalize()}"
     # when forecast used instead of manual entry, location gets own line
     if forecast:
-        place = forecast["location"]
-        if forecast.get("state"):
-            place += f", {forecast['state']}"
-        lines = textwrap.wrap(f"For {place}:", WIDTH) + [weather_line]
+        lines = textwrap.wrap(f"For {forecast['location']}:", WIDTH) + [weather_line]
     # manual entry stays with one line
     else:
         lines = [f"For {weather_line}:"]
@@ -205,10 +205,12 @@ def show_help(back_label):
     """Show the help screen."""
     display.screen("HELP",
                    ["1. Choose 'Get outfit' (or type 1).",
-                    "2. Use today's forecast for a town, or enter",
+                    "2. Use today's forecast for a place, or enter",
                     "   the temperature and conditions yourself.",
                     "3. Review, edit if needed, then confirm.",
-                    "Type b at any prompt to go back to the menu."],
+                    "Type b at any prompt to go back to the menu.",
+                    "",
+                    "Weather data by Open-Meteo.com"],
                    [f"[b] {back_label}"])
     prompts.choose("Enter choice: ", ['b'], "Please enter b.")
 
@@ -223,7 +225,7 @@ def confirm_exit():
 
 def get_station_location():
     """Ask for a station ID until it's found. Return (name, state, lat, lon)
-    like a preset town, or b/h. Station Lookup doesn't give a state."""
+    like a preset town, or b/h. The state can be None."""
     # common stations in two columns so the list fits the screen
     station_lines = [f"{sid} {place}" for sid, place in weather.COMMON_STATIONS]
     columns = [f"{left:<24}{right}"
@@ -238,6 +240,23 @@ def get_station_location():
         if station_id in prompts.NAV:
             return station_id
         location, error = weather.station_location(station_id)
+        # found, same shape as a preset town
+        if location:
+            return location
+        # not found or service down, show why and ask again, wrapped to fit
+        display.error(*textwrap.wrap(error, WIDTH - 4), "Type b to go back.")
+
+def get_zip_location():
+    """Ask for a ZIP code until it's found. Return (name, state, lat, lon)
+    like a preset town, or b/h."""
+    display.screen("GET OUTFIT > ZIP code", ["Enter a US ZIP code."],
+                   prompts.ENTRY_ACTIONS, step=1)
+    while True:
+        zip_code = prompts.ask_zip()
+        # when user enters help or back to menu return input
+        if zip_code in prompts.NAV:
+            return zip_code
+        location, error = weather.zip_location(zip_code)
         # found, same shape as a preset town
         if location:
             return location

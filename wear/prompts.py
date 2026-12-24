@@ -25,10 +25,13 @@ LOCATION_CHOICES = {"b": "b", "h": "h"}
 for i, location in enumerate(LOCATIONS, 1):
     LOCATION_CHOICES[str(i)] = location
     LOCATION_CHOICES[location[0].lower()] = location
-# station ID option comes after the towns
+# station ID and ZIP code options come after the towns
 STATION_NUMBER = str(len(LOCATIONS) + 1)
 LOCATION_CHOICES[STATION_NUMBER] = "station"
 LOCATION_CHOICES["station"] = "station"
+ZIP_NUMBER = str(len(LOCATIONS) + 2)
+LOCATION_CHOICES[ZIP_NUMBER] = "zip"
+LOCATION_CHOICES["zip"] = "zip"
 
 # get outfit entry
 ENTRY_INTRO = [
@@ -145,16 +148,18 @@ def choose_source():
                   "Please enter 1-2 or a name (forecast, manual).")
 
 def choose_location():
-    """Step 1, forecast. Return (name, lat, lon), or b/h."""
+    """Step 1, forecast. Return (name, state, lat, lon), "station", "zip",
+    or b/h."""
     display.screen("GET OUTFIT > Forecast location",
                    ["Which town's forecast?", ""]
                    + [f"[{i}] {name}, {state}"
                       for i, (name, state, _, _) in enumerate(LOCATIONS, 1)]
-                   + [f"[{STATION_NUMBER}] Enter a station ID (e.g. KRDM)"],
+                   + [f"[{STATION_NUMBER}] Enter a station ID (e.g. KRDM)",
+                      f"[{ZIP_NUMBER}] Enter a ZIP code (e.g. 97756)"],
                    ENTRY_ACTIONS, step=1)
     return choose("Enter number or name (e.g. 1 or redmond): ",
                   LOCATION_CHOICES,
-                  f"Please enter 1-{STATION_NUMBER} or a town name.")
+                  f"Please enter 1-{ZIP_NUMBER} or a town name.")
 
 def enter_weather():
     """Step 1. Return (temp, condition), or b/h."""
@@ -207,3 +212,7 @@ def review(temp, condition, forecast=None):
 def ask_station():
     """Return the station ID typed, or b/h."""
     return ask("Station ID (4 characters, e.g. krdm): ")
+
+def ask_zip():
+    """Return the ZIP code typed, or b/h."""
+    return ask("ZIP code (5 digits, e.g. 97756): ")

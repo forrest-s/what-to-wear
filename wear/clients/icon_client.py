@@ -12,7 +12,12 @@ def get_icon(code):
     except requests.RequestException:
         return None, "the weather icon service isn't running on port 5003."
 
-    data = resp.json()
+    # a reply that isn't JSON, like an HTML error page
+    try:
+        data = resp.json()
+    except ValueError:
+        return None, f"unexpected reply from the weather icon service (HTTP {resp.status_code})."
+
     if resp.status_code == 200:
         return data, None
-    return None, data["message"]
+    return None, data.get("message", f"weather icon service error (HTTP {resp.status_code}).")

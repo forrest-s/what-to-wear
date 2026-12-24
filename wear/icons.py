@@ -4,7 +4,7 @@ Weather Icon microservice. No input() or printing.
 """
 from wear.clients.icon_client import get_icon
 
-# forecast summary, WMO code, reversed from the Weather Forecast service's table
+# forecast summary -> WMO code, only used if the forecast has no weather_code
 SUMMARY_CODES = {
     "Clear": 0, "Mostly clear": 1, "Partly cloudy": 2, "Overcast": 3,
     "Fog": 45, "Freezing fog": 48,

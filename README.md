@@ -1,23 +1,27 @@
 # What To Wear
 
-A terminal app that suggests an outfit based on the weather. Get today's forecast for a town or airport weather station, or enter the temperature and conditions yourself, review your answers, and get a suggestion with an optional explanation of why each item was picked.
+A terminal app that suggests an outfit based on the weather. Get today's forecast for a town, airport weather station or ZIP code, or enter the temperature and conditions yourself, review your answers, and get a suggestion with an optional explanation of why each item was picked.
 
 ## Requirements
 
 - Python 3.9 or higher
-- `requests` (`pip install -r requirements.txt`)
-- The four microservices below, cloned into the same folder as this repo. Each one is optional: if one isn't running, the app keeps working without that feature.
+- `requests` and `flask` (`pip install -r requirements.txt`)
+
+The five microservices below are included in `services/`. Each one is optional: if one isn't running, the app keeps working without that feature.
 
 ## Microservices
 
-What To Wear uses one Small Pool and three Big Pool microservices. Each runs as its own program. What To Wear only talks to them with HTTP requests through the clients in `wear/clients/`.
+What To Wear uses five microservices. Each runs as its own program and doesn't share code with the app or the others. Their requests, tests and data sources are in the [services README](services/README.md). What To Wear only talks to them with HTTP requests through the clients in `wear/clients/`.
 
-| Microservice     | Repo                                                                                           | Port | What To Wear uses it for                             |
-|------------------|------------------------------------------------------------------------------------------------|------|------------------------------------------------------|
-| Weather Forecast | [MSC361-Weather](https://github.com/Danielslay86/MSC361-Weather)                               | 5001 | Today's high, low, and summary for a location        |
-| Weather Icon     | [MSC361-Weather-Icon](https://github.com/Danielslay86/MSC361-Weather-Icon)                     | 5003 | ASCII weather icon on the outfit screen              |
-| Unit Conversion  | [MSC361-Unit-Conversion](https://github.com/forrest-s/MSC361-Unit-Conversion)                  | 5005 | °C entry, and °C shown next to °F                    |
-| Station Lookup   | [MSC361-Weather-Station-Lookup](https://github.com/Danielslay86/MSC361-Weather-Station-Lookup) | 5006 | Turns an airport station ID into a name and location |
+| Microservice     | Folder                                  | Port | What To Wear uses it for                             |
+|------------------|-----------------------------------------|------|------------------------------------------------------|
+| Weather Forecast | [services/forecast](services/forecast)  | 5001 | Today's high, low, and summary for a location        |
+| Weather Icon     | [services/icon](services/icon)          | 5003 | ASCII weather icon on the outfit screen              |
+| Unit Conversion  | [services/units](services/units)        | 5005 | °C entry, and °C shown next to °F                    |
+| Station Lookup   | [services/stations](services/stations)  | 5006 | Turns an airport station ID into a name and location |
+| ZIP Code Lookup  | [services/zipcodes](services/zipcodes)  | 5007 | Turns a US ZIP code into a town and location         |
+
+This began as a team project, where I built Unit Conversion and a teammate built the original forecast, icon and station services. The versions here are my own replacements for those three, and I added ZIP Code Lookup later.
 
 If a microservice isn't running:
 
@@ -27,18 +31,14 @@ If a microservice isn't running:
 | Weather Icon      | Outfit screen shows without an icon                        |
 | Unit Conversion   | Temperatures show in °F only, °C entry asks for °F instead |
 | Station Lookup    | Station ID screen shows the error, preset towns still work |
+| ZIP Code Lookup   | ZIP code screen shows the error, preset towns still work   |
 
 ## Running
 
-Clone this repo and the four microservice repos into the same folder, and install each repo's `requirements.txt`:
+Clone this repo and install its requirements:
 
-```
-what-to-wear-workspace/             # parent directory, any name works
-|-- what-to-wear/
-|-- MSC361-Weather/
-|-- MSC361-Weather-Icon/
-|-- MSC361-Unit-Conversion/
-`-- MSC361-Weather-Station-Lookup/
+```commandline
+pip install -r requirements.txt
 ```
 
 Then run it one of three ways from this repo's root:
@@ -56,10 +56,7 @@ python start_microservices.py
 python main.py
 ```
 
-**By hand.** Start each microservice from its own repo in its own terminal, then run `python main.py`. Station Lookup's default port is taken by another service, so start it on 5006:
-```commandline
-$env:PORT = "5006"; python app.py
-```
+**By hand.** Run `python app.py` in each microservice's folder, each in its own terminal, then run `python main.py`.
 
 Needs to be run in a real terminal. Some IDE run consoles (PyCharm) don't support clearing the screen.
 
@@ -72,11 +69,11 @@ Needs to be run in a real terminal. Some IDE run consoles (PyCharm) don't suppor
   For Redmond, OR:
   46 °F (8 °C) and Rain
 
-      .--.
-   .-(    ).
-  (___.__)__)
-    / / / /
-   / / / /
+       ___
+    __(   )__
+   (_________)
+     | | | |
+    | | | |
 
   Top:        Long-sleeve shirt
   Bottom:     Jeans
@@ -91,7 +88,7 @@ Needs to be run in a real terminal. Some IDE run consoles (PyCharm) don't suppor
 
 ## Using the app
 
-- **Forecast or manual.** Get today's forecast for a preset town or an airport station ID (option 7, e.g. `KRDM`), or enter the weather yourself.
+- **Forecast or manual.** Get today's forecast for a preset town, an airport station ID (option 7, e.g. `KRDM`) or a ZIP code (option 8, e.g. `97756`), or enter the weather yourself.
 - **Forecast weather.** The temperature is the average of the day's high and low. The summary sets the condition: snow means Snow; rain, drizzle or thunderstorms means Rain; anything else means Clear.
 - **Celsius.** Add `c` to enter °C (e.g. `7c`). Temperatures show in both °F and °C.
 - **Navigation.** `b` (back to menu) and `h` (help) work at every prompt. Input isn't case-sensitive.
@@ -104,13 +101,14 @@ what-to-wear/
 |-- run_all.py               # starts the microservices, then runs the app
 |-- start_microservices.py   # starts the microservices with their output shown
 |-- requirements.txt
+|-- services/                # the five microservices, each its own program, and their tests
 `-- wear/
     |-- __init__.py
     |-- menu.py              # main menu, navigation between screens, Why, Help, Exit
     |-- prompts.py           # input prompts and validation
     |-- display.py           # screen drawing (no input)
     |-- outfit.py            # outfit rules (no input or printing)
-    |-- weather.py           # forecast and station lookup -> location, temperature, condition
+    |-- weather.py           # forecast, station and ZIP lookup -> location, temperature, condition
     |-- units.py             # °C entry and °F/°C display
     |-- icons.py             # picks a weather code and gets its icon
     `-- clients/             # one client per microservice, only these send requests
@@ -118,7 +116,8 @@ what-to-wear/
         |-- forecast_client.py
         |-- icon_client.py
         |-- station_client.py
-        `-- unit_client.py
+        |-- unit_client.py
+        `-- zip_client.py
 ```
 
 Each layer only calls the one below it:
@@ -164,8 +163,9 @@ If a microservice changes its response, only its client and the app logic file t
 | `run()`                                   | Main menu loop. Sends the user to Get outfit, Help, or Exit, and returns when exit is confirmed.                    |
 | `get_outfit()`                            | Runs steps 1-3 in a loop. Handles `b`, `h`, edit, and new suggestion, and returns to the menu on `b`.               |
 | `get_weather()`                           | Step 1. Routes to the forecast or manual entry. Returns `(temp, condition, forecast)`, `"b"`, or `"h"`.             |
-| `get_forecast_weather()`                  | Asks for a town or station ID and gets today's forecast. Offers manual entry if the forecast fails.                 |
+| `get_forecast_weather()`                  | Asks for a town, station ID or ZIP code and gets today's forecast. Offers manual entry if the forecast fails.       |
 | `get_station_location()`                  | Shows common station IDs and asks for one until it's found. Returns `(name, state, lat, lon)`, `"b"`, or `"h"`.     |
+| `get_zip_location()`                      | Asks for a ZIP code until it's found. Returns `(name, state, lat, lon)`, `"b"`, or `"h"`.                           |
 | `show_outfit(temp, condition, forecast)`  | Step 3. Shows the location, temperature, icon, and outfit, and handles `w` and `h`. Returns `"n"` or `"b"`.         |
 | `show_why(reasons)`                       | Shows which input caused each item.                                                                                 |
 | `show_help(back_label)`                   | Shows the help screen. `back_label` says where `b` returns to.                                                      |
@@ -178,8 +178,9 @@ If a microservice changes its response, only its client and the app logic file t
 | `ask(prompt)`                        | Shows the prompt indented, returns the answer trimmed and lowercased.                                                                                  |
 | `choose(prompt, options, error_msg)` | Asks until the answer is in `options`. With a dictionary, returns the mapped value (`"1"` returns `"outfit"`); with a list, returns the answer itself. |
 | `choose_source()`                    | Step 1. Returns `"forecast"`, `"manual"`, `"b"`, or `"h"`.                                                                                             |
-| `choose_location()`                  | Returns `(name, state, lat, lon)` for a preset town, `"station"`, `"b"`, or `"h"`.                                                                     |
+| `choose_location()`                  | Returns `(name, state, lat, lon)` for a preset town, `"station"`, `"zip"`, `"b"`, or `"h"`.                                                            |
 | `ask_station()`                      | Asks for a station ID. Returns the ID, `"b"`, or `"h"`.                                                                                                |
+| `ask_zip()`                          | Asks for a ZIP code. Returns the ZIP code, `"b"`, or `"h"`.                                                                                            |
 | `enter_weather()`                    | Step 1, manual. Returns `(temp, condition)`, `"b"`, or `"h"`.                                                                                          |
 | `parse_temperature(raw)`             | Accepts `45`, `45f`, or `7c`. Returns `(temp in °F, None)` or `(None, error message)`. °C is converted by the Unit Conversion microservice.            |
 | `ask_temperature()`                  | Asks for the temperature until it's valid. Returns a float in °F, `"b"`, or `"h"`.                                                                     |
@@ -200,7 +201,9 @@ If a microservice changes its response, only its client and the app logic file t
 |--------------------------------|---------------------------------------------------------------------------------------|
 | `todays_weather(lat, lon)`     | Gets today's forecast. Returns `((temp, condition, today), None)` or `(None, error)`. |
 | `station_location(station_id)` | Looks up a station ID. Returns `((name, state, lat, lon), None)` or `(None, error)`.  |
+| `zip_location(zip_code)`       | Looks up a ZIP code. Returns `((name, state, lat, lon), None)` or `(None, error)`.    |
 | `day_temp(day)`                | Average of the day's high and low (or whichever exists).                              |
+| `place_name(name, state)`      | Puts the state next to the city (`"Redmond, OR"`).                                    |
 | `to_condition(summary)`        | Maps a forecast summary (`"Light rain"`) to a condition (`"rain"`).                   |
 
 ### `wear/units.py`
@@ -237,6 +240,7 @@ Each client sends one kind of request and returns `(data, None)` or `(None, erro
 |-------------------------------------------------|----------------------|------------------|----------------------------------------|
 | `get_forecast(lat, lon, units, days)`           | `forecast_client.py` | Weather Forecast | `weather.todays_weather()`             |
 | `get_station(station_id)`                       | `station_client.py`  | Station Lookup   | `weather.station_location()`           |
+| `get_zip(zip_code)`                             | `zip_client.py`      | ZIP Code Lookup  | `weather.zip_location()`               |
 | `convert(unit_type, value, from_unit, to_unit)` | `unit_client.py`     | Unit Conversion  | `units.c_to_f()`, `units.both_units()` |
 | `get_icon(code)`                                | `icon_client.py`     | Weather Icon     | `icons.outfit_icon()`                  |
 
@@ -250,13 +254,13 @@ Each client sends one kind of request and returns `(data, None)` or `(None, erro
 | `TEMP_RANGES`              | `outfit.py`  | Upper bound, name, label, and base outfit for each range.                          |
 | `LIGHT_OUTERWEAR`          | `outfit.py`  | Outerwear light enough to swap for weather gear.                                   |
 | `CONDITION_CHOICES`        | `prompts.py` | Maps `"2"` and `"rain"` to `"rain"`.                                               |
-| `LOCATION_CHOICES`         | `prompts.py` | Maps `"1"` and `"redmond"` to a town, and `"7"` to the station option.             |
+| `LOCATION_CHOICES`         | `prompts.py` | Maps `"1"` and `"redmond"` to a town, `"7"` to station and `"8"` to ZIP code.      |
 | `menu_choices`             | `menu.py`    | Maps `"1"` and `"outfit"` to `"outfit"`.                                           |
 | `LOCATIONS`                | `weather.py` | Preset towns with state, latitude, and longitude. The order sets the menu numbers. |
 | `COMMON_STATIONS`          | `weather.py` | Station IDs listed on the station ID screen.                                       |
 | `SUMMARY_WORDS`            | `weather.py` | Words in a forecast summary and the condition each maps to.                        |
-| `SUMMARY_CODES`            | `icons.py`   | Forecast summary to WMO weather code, for the icon.                                |
+| `SUMMARY_CODES`            | `icons.py`   | Forecast summary to WMO weather code, if the forecast doesn't include the code.    |
 | `CONDITION_CODES`          | `icons.py`   | Manual condition to WMO weather code. Windy has none.                              |
 | `WINDY_ART`                | `icons.py`   | Local wind icon, since wind has no WMO code.                                       |
-| `SERVICES`                 | `run_all.py` | Name, repo folder, and port for each microservice.                                 |
+| `SERVICES`                 | `run_all.py` | Name, folder, and port for each microservice.                                      |
 | `LINE`                     | `display.py` | The divider; its length sets the screen width (54).                                |

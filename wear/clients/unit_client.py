@@ -13,7 +13,12 @@ def convert(unit_type, value, from_unit, to_unit):
     except requests.RequestException as exc:
         return None, f"could not reach unit conversion service: {exc}"
 
-    body = response.json()
+    # a reply that isn't JSON, like an HTML error page
+    try:
+        body = response.json()
+    except ValueError:
+        return None, f"unexpected reply from unit conversion service (HTTP {response.status_code})"
+
     if response.status_code == 200:
         return body, None
-    return None, f"{body['code']}: {body['error']}"
+    return None, body.get("error", f"unit conversion service error (HTTP {response.status_code})")

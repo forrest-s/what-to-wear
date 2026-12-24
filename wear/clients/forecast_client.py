@@ -1,6 +1,6 @@
 """
-Client for the Weather Forecast microservice, copied from its README
-(github.com/danielslay86/MSC361-Weather). The service must be running.
+Client for the Weather Forecast microservice. The service must be running
+on port 5001.
 """
 import requests
 
@@ -20,4 +20,4 @@ def get_forecast(lat, lon, units="imperial", days=3):
 
     if response.status_code == 200:
         return body, None
-    return None, f"{body['code']}: {body['error']}"
+    return None, body.get("error", f"forecast service error (HTTP {response.status_code})")

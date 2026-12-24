@@ -13,15 +13,16 @@ from pathlib import Path
 
 from wear import display
 
-# folder that holds what-to-wear and all the microservice repos
-REPOS = Path(__file__).resolve().parent.parent
+# folder that holds the microservices
+SERVICES_DIR = Path(__file__).resolve().parent / "services"
 
-# (name, repo folder, port, environment variable that sets the port)
+# (name, folder, port, environment variable that sets the port)
 SERVICES = [
-    ("Weather Forecast", "MSC361-Weather", 5001, "FORECAST_PORT"),
-    ("Weather Icon", "MSC361-Weather-Icon", 5003, "PORT"),
-    ("Unit Conversion", "MSC361-Unit-Conversion", 5005, "UNIT_PORT"),
-    ("Station Lookup", "MSC361-Weather-Station-Lookup", 5006, "PORT"),
+    ("Weather Forecast", "forecast", 5001, "PORT"),
+    ("Weather Icon", "icon", 5003, "PORT"),
+    ("Unit Conversion", "units", 5005, "UNIT_PORT"),
+    ("Station Lookup", "stations", 5006, "PORT"),
+    ("ZIP Code Lookup", "zipcodes", 5007, "PORT"),
 ]
 
 # how long to wait for each service to start listening
@@ -37,8 +38,8 @@ def port_in_use(port):
 def start_service(folder, port, port_var):
     """Start one microservice in its own process. Return (process, None),
     or (None, reason) if it couldn't be started."""
-    path = REPOS / folder
-    # repo isn't cloned or isn't where we expect
+    path = SERVICES_DIR / folder
+    # the service isn't where we expect
     if not (path / "app.py").exists():
         return None, "app.py not found"
     # same python as this script, port set through the environment,
