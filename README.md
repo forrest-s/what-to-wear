@@ -101,6 +101,7 @@ what-to-wear/
 |-- run_all.py               # starts the microservices, then runs the app
 |-- start_microservices.py   # starts the microservices with their output shown
 |-- requirements.txt
+|-- deploy/                  # runs the app in the browser on a server
 |-- services/                # the five microservices, each its own program, and their tests
 `-- wear/
     |-- __init__.py

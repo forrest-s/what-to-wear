@@ -1,0 +1,2 @@
+# these run on Linux, which needs LF line endings
+deploy/** text eol=lf

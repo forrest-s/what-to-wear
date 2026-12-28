@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What To Wear</title>
+<meta name="description" content="A Python terminal app that suggests an outfit for today's weather. Try it in your browser.">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; height: 100dvh; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    background: #16202b; color: #dfe7ee;
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  header, footer, iframe { width: 100%; max-width: 640px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 1.25rem; }
+  p { margin: 0; }
+  iframe { flex: 1; min-height: 0; max-height: 600px; border: 1px solid #3b4d5e; border-radius: 6px; background: #000; }
+  button {
+    font: inherit; padding: 8px 14px; border: 1px solid #6f879c; border-radius: 6px;
+    background: transparent; color: inherit; cursor: pointer;
+  }
+  button:hover { background: #24323f; }
+  footer { font-size: .875rem; color: #b3c1cd; }
+  a { color: #9fd0f5; }
+  :focus-visible { outline: 2px solid #9fd0f5; outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>What To Wear</h1>
+    <button type="button" id="restart">Restart</button>
+  </header>
+  <iframe id="terminal" title="What To Wear terminal"></iframe>
+  <footer>
+    <p>Click or tap the terminal, type a number, then press Enter. If it won't connect, the demo may be full, so try again in a few minutes.</p>
+    <p><a href="https://github.com/forrest-s/what-to-wear">Source code</a> · <a href="https://forrest-s.github.io">Portfolio</a> · Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a></p>
+  </footer>
+  <noscript>This demo needs JavaScript.</noscript>
+  <script>
+    const terminal = document.getElementById("terminal");
+    // the app's screens are 54 characters wide, so size the text to fit them
+    function start() {
+      const fit = Math.floor((terminal.clientWidth - 30) / (55 * 0.61));
+      const size = Math.min(16, Math.max(8, fit));
+      terminal.src = "/term/?fontSize=" + size;
+    }
+    terminal.addEventListener("load", () => terminal.contentWindow.focus());
+    document.getElementById("restart").addEventListener("click", start);
+    start();
+  </script>
+</body>
+</html>

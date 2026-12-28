@@ -1,0 +1,31 @@
+# The browser terminal. ttyd starts one copy of play.sh per visitor. Never
+# point it at a shell. Caddy passes https://wear.modestmightweb.com/term/ here.
+[Unit]
+Description=What To Wear browser terminal
+After=network.target wear-firewall.service
+Requires=wear-firewall.service
+
+[Service]
+# not the services' user, so a session can't interfere with them
+User=wear-web
+Slice=wear.slice
+WorkingDirectory=/opt/what-to-wear
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 LANG=C.UTF-8 SESSION_LIMIT=20m
+ExecStart=/usr/local/bin/ttyd --interface 127.0.0.1 --port 7681 --base-path /term \
+    --writable --check-origin --max-clients 8 --ping-interval 30 \
+    --client-option disableLeaveAlert=true --client-option titleFixed="What To Wear" \
+    /bin/sh deploy/play.sh
+Restart=always
+RestartSec=3
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+PrivateTmp=yes
+# nothing outside the VM. deploy/firewall.nft narrows this to the microservices
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+# Limits what the demo can connect to. The other wear units require this one,
+# so the demo doesn't start without its rules.
+[Unit]
+Description=What To Wear outbound rules
+# nftables.service clears every rule when it starts
+After=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /opt/what-to-wear/deploy/firewall.nft

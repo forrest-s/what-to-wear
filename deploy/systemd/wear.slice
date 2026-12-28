@@ -1,0 +1,9 @@
+# Shared limits for everything What To Wear runs, so it can't slow down or
+# use up the memory of anything else on the VM.
+[Unit]
+Description=What To Wear limits
+
+[Slice]
+MemoryMax=500M
+CPUWeight=50
+TasksMax=200

@@ -1,0 +1,11 @@
+# https for the demo: the page, with /term/ passed through to the browser terminal
+# install as /etc/caddy/sites/wear.caddy, then: sudo systemctl reload caddy
+wear.modestmightweb.com {
+	root * /opt/what-to-wear/deploy/web
+	file_server
+
+	redir /term /term/
+	reverse_proxy /term/* 127.0.0.1:7681
+
+	encode gzip zstd
+}
