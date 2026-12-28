@@ -10,9 +10,9 @@ Requires=wear-firewall.service
 User=wear-web
 Slice=wear.slice
 WorkingDirectory=/opt/what-to-wear
-Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 LANG=C.UTF-8 SESSION_LIMIT=20m
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 LANG=C.UTF-8 SESSION_LIMIT=10m
 ExecStart=/usr/local/bin/ttyd --interface 127.0.0.1 --port 7681 --base-path /term \
-    --writable --check-origin --max-clients 8 --ping-interval 30 \
+    --writable --check-origin --max-clients 3 --ping-interval 30 \
     --client-option disableLeaveAlert=true --client-option titleFixed="What To Wear" \
     /bin/sh deploy/play.sh
 Restart=always

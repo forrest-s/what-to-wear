@@ -4,6 +4,6 @@
 Description=What To Wear limits
 
 [Slice]
-MemoryMax=500M
+MemoryMax=300M
 CPUWeight=50
 TasksMax=200

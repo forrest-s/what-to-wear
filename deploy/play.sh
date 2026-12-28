@@ -1,7 +1,7 @@
 #!/bin/sh
 # What one visitor runs in the browser terminal: the app and nothing else.
 # Started by wear-web.service, from the top folder of the repo.
-LIMIT="${SESSION_LIMIT:-20m}"
+LIMIT="${SESSION_LIMIT:-10m}"
 
 # ctrl+c should end the app, not this script
 trap ':' INT
